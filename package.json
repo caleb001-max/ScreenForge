@@ -1,0 +1,53 @@
+{
+  "name": "screenforge",
+  "productName": "ScreenForge",
+  "version": "1.0.0",
+  "description": "ScreenForge — lightweight Windows screen recorder. Every premium feature other apps charge for, free forever. No watermarks, no time limits.",
+  "main": "main.js",
+  "author": "ScreenForge",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build-win.js",
+    "dist:installer": "electron-builder --win nsis",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.screenforge.app",
+    "productName": "ScreenForge",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "windows/**/*",
+      "icon.png",
+      "icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "artifactName": "ScreenForge-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "ScreenForge"
+    }
+  }
+}

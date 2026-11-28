@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en" data-accent="violet">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' file:; img-src 'self' data: blob: file:; media-src 'self' data: blob: file:;" />
+  <title>ScreenForge</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ============ SVG icon sprite ============ -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-record-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h0a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 8a5 5 0 0 1 0 8"/></symbol>
+    <symbol id="i-webcam" viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 11l6-3v8l-6-3"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 6l1.5-2h5L16 6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-snapshot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3l4 4L8 20l-5 1 1-5zM14 6l4 4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0l1 12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-12"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.5 15.5M20 20L8.5 8.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 1 1 0 12h-3"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></symbol>
+    <symbol id="i-gif" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 10a2 2 0 1 0 0 4h2v-2M13 14h2M15 10h2v4h-2z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-logo" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="16" rx="4"/><circle cx="12" cy="11" r="4" fill="currentColor" stroke="none"/><path d="M8 22h8"/></symbol>
+    <symbol id="i-infinity" viewBox="0 0 24 24"><path d="M18.5 8.5c2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3 0-4-2.5-6.5-2.5S8 15.5 5 15.5C3 15.5 1.5 14 1.5 12s1.5-3.5 3.5-3.5c3 0 4 2.5 6.5 2.5s3.5-2.5 6.5-2.5z"/></symbol>
+    <symbol id="i-duck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10h.01M16 10h.01M9 15c1 1 5 1 6 0"/></symbol>
+  </svg>
+
+  <!-- ============ Titlebar ============ -->
+  <header id="titlebar">
+    <div class="tb-left">
+      <div class="tb-logo"><svg class="ic ic-20 accent-fill"><use href="#i-logo"/></svg></div>
+      <div class="tb-name">Screen<span class="accent-text">Forge</span></div>
+      <div class="tb-tag">free forever</div>
+    </div>
+    <div class="tb-drag"></div>
+    <div class="tb-controls">
+      <button class="tb-btn" id="btn-min" title="Minimize"><svg class="ic"><use href="#i-min"/></svg></button>
+      <button class="tb-btn" id="btn-max" title="Maximize"><svg class="ic"><use href="#i-max"/></svg></button>
+      <button class="tb-btn tb-close" id="btn-close" title="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <div id="shell">
+    <!-- ============ Sidebar ============ -->
+    <nav id="sidebar">
+      <button class="nav-btn active" data-view="record">
+        <svg class="ic"><use href="#i-record-ring"/></svg><span>Record</span>
+      </button>
+      <button class="nav-btn" data-view="library">
+        <svg class="ic"><use href="#i-library"/></svg><span>Library</span>
+      </button>
+      <button class="nav-btn" data-view="settings">
+        <svg class="ic"><use href="#i-settings"/></svg><span>Settings</span>
+      </button>
+      <button class="nav-btn" data-view="about">
+        <svg class="ic"><use href="#i-info"/></svg><span>About</span>
+      </button>
+      <div class="nav-foot">
+        <div class="nav-pill"><svg class="ic ic-14 accent-text"><use href="#i-shield"/></svg> No watermark · No limits</div>
+      </div>
+    </nav>
+
+    <!-- ============ Main ============ -->
+    <main id="content">
+
+      <!-- ---------- RECORD VIEW ---------- -->
+      <section class="view active" id="view-record">
+        <div class="rec-layout">
+          <div class="rec-col-left">
+            <!-- Source picker -->
+            <div class="panel">
+              <div class="panel-head">
+                <h2><svg class="ic ic-18 accent-text"><use href="#i-monitor"/></svg> Capture source</h2>
+                <div class="seg" id="mode-seg">
+                  <button class="seg-btn active" data-mode="screen">Screen</button>
+                  <button class="seg-btn" data-mode="window">Window</button>
+                  <button class="seg-btn" data-mode="region">Region</button>
+                  <button class="seg-btn" data-mode="camera">Camera</button>
+                </div>
+              </div>
+              <div id="source-grid" class="source-grid"></div>
+            </div>
+
+            <!-- Preview -->
+            <div class="panel preview-panel">
+              <div class="preview-wrap" id="preview-wrap">
+                <canvas id="preview-canvas" width="1280" height="720"></canvas>
+                <div class="preview-empty" id="preview-empty">
+                  <svg class="ic ic-48 muted-text"><use href="#i-monitor"/></svg>
+                  <p>Pick a source and hit <b>Record</b></p>
+                  <p class="small muted-text">Your recording preview appears here</p>
+                </div>
+                <div class="countdown-overlay hidden" id="countdown-overlay"><span id="countdown-num">3</span></div>
+                <div class="rec-hud hidden" id="rec-hud">
+                  <div class="rec-dot"></div>
+                  <div class="rec-time mono" id="rec-time">00:00:00</div>
+                  <div class="rec-hud-actions">
+                    <button class="hud-btn" id="btn-pause" title="Pause / Resume (Ctrl+Alt+P)"><svg class="ic"><use href="#i-pause"/></svg></button>
+                    <button class="hud-btn" id="btn-snap" title="Screenshot (Ctrl+Alt+S)"><svg class="ic"><use href="#i-snapshot"/></svg></button>
+                    <button class="hud-btn" id="btn-anno" title="Draw on screen (Ctrl+Alt+A)"><svg class="ic"><use href="#i-pen"/></svg></button>
+                    <button class="hud-btn" id="btn-micmute" title="Mute mic (Ctrl+Alt+M)"><svg class="ic"><use href="#i-mic"/></svg></button>
+                    <button class="hud-btn danger" id="btn-stop" title="Stop (Ctrl+Alt+R)"><svg class="ic"><use href="#i-stop"/></svg></button>
+                  </div>
+                </div>
+                <div class="anno-bar hidden" id="anno-bar">
+                  <button class="anno-tool active" data-tool="pen"><svg class="ic ic-16"><use href="#i-pen"/></svg> Pen</button>
+                  <button class="anno-tool" data-tool="highlight">Highlight</button>
+                  <button class="anno-tool" data-tool="arrow">Arrow</button>
+                  <button class="anno-tool" data-tool="eraser">Eraser</button>
+                  <span class="anno-sep"></span>
+                  <button class="anno-color active" data-color="#ff3b4e" style="--c:#ff3b4e"></button>
+                  <button class="anno-color" data-color="#ffc107" style="--c:#ffc107"></button>
+                  <button class="anno-color" data-color="#22c55e" style="--c:#22c55e"></button>
+                  <button class="anno-color" data-color="#38bdf8" style="--c:#38bdf8"></button>
+                  <button class="anno-color" data-color="#ffffff" style="--c:#ffffff"></button>
+                  <span class="anno-sep"></span>
+                  <button class="anno-mini" id="anno-undo" title="Undo"><svg class="ic ic-16"><use href="#i-undo"/></svg></button>
+                  <button class="anno-mini" id="anno-clear" title="Clear"><svg class="ic ic-16"><use href="#i-trash"/></svg></button>
+                </div>
+              </div>
+
+              <div class="record-bar">
+                <button id="btn-record" class="btn-record">
+                  <span class="br-dot"></span>
+                  <span id="record-label">Start recording</span>
+                </button>
+                <div class="record-meta">
+                  <span class="chip"><svg class="ic ic-14 accent-text"><use href="#i-clock"/></svg> <span id="chip-countdown">3s countdown</span></span>
+                  <span class="chip"><svg class="ic ic-14 accent-text"><use href="#i-download"/></svg> <span id="chip-format">MP4 · Best</span></span>
+                  <span class="chip" id="chip-hotkey"><svg class="ic ic-14 accent-text"><use href="#i-keyboard"/></svg> Ctrl+Alt+R</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right settings rail -->
+          <div class="rec-col-right">
+            <!-- Audio -->
+            <div class="panel">
+              <div class="panel-head"><h2><svg class="ic ic-18 accent-text"><use href="#i-volume"/></svg> Audio</h2></div>
+              <div class="form-row">
+                <div class="form-label"><svg class="ic ic-16 muted-text"><use href="#i-volume"/></svg> System sound</div>
+                <label class="switch"><input type="checkbox" id="audio-sys-toggle" checked><span class="slider"></span></label>
+              </div>
+              <div class="meter"><div class="meter-fill" id="audio-sys-meter"></div></div>
+              <div class="form-row">
+                <div class="form-label"><svg class="ic ic-16 muted-text"><use href="#i-mic"/></svg> Microphone</div>
+                <label class="switch"><input type="checkbox" id="audio-mic-toggle" checked><span class="slider"></span></label>
+              </div>
+              <select id="mic-select" class="input"></select>
+              <div class="form-row range-row">
+                <span class="small muted-text">Mic gain</span>
+                <input type="range" id="mic-gain" min="0" max="200" value="100">
+                <span class="small mono" id="mic-gain-val">100%</span>
+              </div>
+              <div class="meter"><div class="meter-fill mic" id="audio-mic-meter"></div></div>
+            </div>
+
+            <!-- Webcam -->
+            <div class="panel">
+              <div class="panel-head">
+                <h2><svg class="ic ic-18 accent-text"><use href="#i-webcam"/></svg> Webcam overlay</h2>
+                <label class="switch"><input type="checkbox" id="cam-toggle"><span class="slider"></span></label>
+              </div>
+              <div id="cam-settings" class="muted-block">
+                <select id="cam-select" class="input"></select>
+                <div class="chip-row">
+                  <button class="chip-btn active" data-cam-shape="circle">Circle</button>
+                  <button class="chip-btn" data-cam-shape="rect">Rounded</button>
+                </div>
+                <div class="chip-row">
+                  <button class="chip-btn" data-cam-pos="tl">Top-left</button>
+                  <button class="chip-btn" data-cam-pos="tr">Top-right</button>
+                  <button class="chip-btn active" data-cam-pos="br">Bottom-right</button>
+                  <button class="chip-btn" data-cam-pos="bl">Bottom-left</button>
+                </div>
+                <div class="form-row range-row">
+                  <span class="small muted-text">Size</span>
+                  <input type="range" id="cam-size" min="8" max="45" value="18">
+                  <span class="small mono" id="cam-size-val">18%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Output -->
+            <div class="panel">
+              <div class="panel-head"><h2><svg class="ic ic-18 accent-text"><use href="#i-download"/></svg> Output</h2></div>
+              <div class="form-row">
+                <span class="form-label">Format</span>
+                <div class="seg seg-sm" id="format-seg">
+                  <button class="seg-btn active" data-format="mp4">MP4</button>
+                  <button class="seg-btn" data-format="webm">WebM</button>
+                </div>
+              </div>
+              <div class="form-row">
+                <span class="form-label">Quality</span>
+                <select id="out-quality" class="input input-sm">
+                  <option value="good">Good (compact)</option>
+                  <option value="better">Better</option>
+                  <option value="best" selected>Best</option>
+                  <option value="lossless">Lossless-ish (huge)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <span class="form-label">Frame rate</span>
+                <select id="out-fps" class="input input-sm">
+                  <option value="24">24 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="60" selected>60 fps</option>
+                </select>
+              </div>
+              <div class="folder-row">
+                <svg class="ic ic-16 muted-text"><use href="#i-folder"/></svg>
+                <span class="folder-path small" id="out-folder">~/Videos/ScreenForge</span>
+                <button class="btn-ghost sm" id="btn-folder">Change</button>
+              </div>
+            </div>
+
+            <!-- Options -->
+            <div class="panel">
+              <div class="panel-head"><h2><svg class="ic ic-18 accent-text"><use href="#i-bolt"/></svg> Options</h2></div>
+              <div class="form-row">
+                <span class="form-label">Countdown</span>
+                <select id="opt-countdown" class="input input-sm">
+                  <option value="0">Off</option>
+                  <option value="3" selected>3 seconds</option>
+                  <option value="5">5 seconds</option>
+                  <option value="10">10 seconds</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <span class="form-label">Auto-stop</span>
+                <select id="opt-autostop" class="input input-sm">
+                  <option value="0" selected>Off</option>
+                  <option value="5">After 5 min</option>
+                  <option value="15">After 15 min</option>
+                  <option value="30">After 30 min</option>
+                  <option value="60">After 60 min</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-label">Show mouse cursor</div>
+                <label class="switch"><input type="checkbox" id="opt-cursor" checked><span class="slider"></span></label>
+              </div>
+              <div class="form-row">
+                <div class="form-label">Recording toolbar (HUD)</div>
+                <label class="switch"><input type="checkbox" id="opt-hud" checked><span class="slider"></span></label>
+              </div>
+              <div class="divider"></div>
+              <div class="form-row">
+                <div class="form-label">Background mode <span class="tiny-pill">recommended</span></div>
+                <label class="switch"><input type="checkbox" id="opt-stealth" checked><span class="slider"></span></label>
+              </div>
+              <div class="form-row">
+                <div class="form-label">Hide tray icon while recording</div>
+                <label class="switch"><input type="checkbox" id="opt-stealth-tray" checked><span class="slider"></span></label>
+              </div>
+              <p class="small muted-text stealth-note">Records invisibly — no window, no HUD, no tray icon.
+                <b>Alt+PrtSc</b> stops &amp; saves · <b>Ctrl+Alt+H</b> shows the window.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- LIBRARY VIEW ---------- -->
+      <section class="view" id="view-library">
+        <div class="view-head">
+          <h1>Library</h1>
+          <div class="view-head-actions">
+            <div class="seg seg-sm" id="lib-tabs">
+              <button class="seg-btn active" data-tab="rec">Recordings</button>
+              <button class="seg-btn" data-tab="shots">Screenshots</button>
+            </div>
+            <button class="btn-ghost" id="btn-refresh-lib"><svg class="ic ic-16"><use href="#i-refresh"/></svg> Refresh</button>
+            <button class="btn-ghost" id="btn-open-folder"><svg class="ic ic-16"><use href="#i-folder"/></svg> Open folder</button>
+          </div>
+        </div>
+        <div class="lib-grid" id="lib-grid"></div>
+        <div class="empty-state hidden" id="lib-empty">
+          <svg class="ic ic-48 muted-text"><use href="#i-library"/></svg>
+          <p>Nothing here yet</p>
+          <p class="small muted-text">Your recordings and screenshots will show up here.</p>
+        </div>
+      </section>
+
+      <!-- ---------- SETTINGS VIEW ---------- -->
+      <section class="view" id="view-settings">
+        <div class="view-head"><h1>Settings</h1></div>
+        <div class="settings-grid">
+          <div class="panel">
+            <div class="panel-head"><h2><svg class="ic ic-18 accent-text"><use href="#i-keyboard"/></svg> Global hotkeys</h2></div>
+            <p class="small muted-text">Work anywhere in Windows — even when ScreenForge is minimized.</p>
+            <div id="hk-list" class="hk-list">
+              <div class="hk-row" data-action="record"><span>Start / stop recording</span><button class="btn-key">Ctrl+Alt+R</button></div>
+              <div class="hk-row" data-action="pause"><span>Pause / resume</span><button class="btn-key">Ctrl+Alt+P</button></div>
+              <div class="hk-row" data-action="screenshot"><span>Take screenshot</span><button class="btn-key">Ctrl+Alt+S</button></div>
+              <div class="hk-row" data-action="annotate"><span>Toggle draw-on-screen</span><button class="btn-key">Ctrl+Alt+A</button></div>
+              <div class="hk-row" data-action="micmute"><span>Mute / unmute mic</span><button class="btn-key">Ctrl+Alt+M</button></div>
+              <div class="hk-row" data-action="stop"><span>Stop recording (background)</span><button class="btn-key">Alt+PrtSc</button></div>
+              <div class="hk-row" data-action="showhide"><span>Show / hide ScreenForge</span><button class="btn-key">Ctrl+Alt+H</button></div>
+            </div>
+            <p class="small muted-text" id="hk-hint">Click a key combo to rebind it.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2><svg class="ic ic-18 accent-text"><use href="#i-spark"/></svg> Appearance</h2></div>
+            <p class="small muted-text">Accent color</p>
+            <div class="accent-picker" id="accent-picker">
+              <button class="accent-swatch active" data-accent="violet" style="--c:#7c5cff"></button>
+              <button class="accent-swatch" data-accent="blue" style="--c:#2f7dfb"></button>
+              <button class="accent-swatch" data-accent="emerald" style="--c:#12b981"></button>
+              <button class="accent-swatch" data-accent="amber" style="--c:#f59e0b"></button>
+              <button class="accent-swatch" data-accent="rose" style="--c:#f43f5e"></button>
+            </div>
+            <div class="divider"></div>
+            <div class="form-row">
+              <div class="form-label">Recording HUD window</div>
+              <label class="switch"><input type="checkbox" id="set-hud"><span class="slider"></span></label>
+            </div>
+            <div class="form-row">
+              <div class="form-label">Show mouse cursor</div>
+              <label class="switch"><input type="checkbox" id="set-cursor"><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2><svg class="ic ic-18 accent-text"><use href="#i-folder"/></svg> Storage</h2></div>
+            <div class="folder-row">
+              <span class="folder-path small" id="set-folder">~/Videos/ScreenForge</span>
+              <button class="btn-ghost sm" id="set-btn-folder">Change</button>
+            </div>
+            <div class="divider"></div>
+            <button class="btn-ghost danger" id="btn-reset-settings">Reset all settings</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- ABOUT VIEW ---------- -->
+      <section class="view" id="view-about">
+        <div class="view-head"><h1>About ScreenForge</h1></div>
+        <div class="about-hero panel">
+          <div class="about-logo"><svg class="ic ic-48 accent-fill"><use href="#i-logo"/></svg></div>
+          <h2>Every premium feature. <span class="accent-text">Free forever.</span></h2>
+          <p class="muted-text">ScreenForge is a lightweight Windows screen recorder with no watermarks,
+            no time limits and no paywalls — everything other apps sell, unlocked.</p>
+          <div class="about-badges">
+            <span class="badge"><svg class="ic ic-14 accent-text"><use href="#i-shield"/></svg> No watermark</span>
+            <span class="badge"><svg class="ic ic-14 accent-text"><use href="#i-infinity"/></svg> Unlimited length</span>
+            <span class="badge"><svg class="ic ic-14 accent-text"><use href="#i-bolt"/></svg> 4K · 60 fps</span>
+            <span class="badge"><svg class="ic ic-14 accent-text"><use href="#i-duck"/></svg> Lightweight</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>What others charge for — included here</h2></div>
+          <table class="compare">
+            <thead><tr><th>Feature</th><th>Elsewhere</th><th>ScreenForge</th></tr></thead>
+            <tbody>
+              <tr><td>Watermark-free recording</td><td>Bandicam $39.95</td><td class="ok">Free</td></tr>
+              <tr><td>Unlimited recording length</td><td>Bandicam free = 10 min cap</td><td class="ok">Free</td></tr>
+              <tr><td>Real-time drawing / annotation</td><td>Bandicam / Camtasia paid</td><td class="ok">Free</td></tr>
+              <tr><td>Trim &amp; GIF export</td><td>Snagit $39–63/yr</td><td class="ok">Free</td></tr>
+              <tr><td>Webcam overlay</td><td>Movavi / Icecream paid tiers</td><td class="ok">Free</td></tr>
+              <tr><td>Scheduled auto-start/stop</td><td>Bandicam paid</td><td class="ok">Free</td></tr>
+              <tr><td>Global hotkeys</td><td>ShareX / paid tools</td><td class="ok">Free</td></tr>
+              <tr><td>4K @ 60fps, system audio + mic</td><td>Camtasia $179/yr</td><td class="ok">Free</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Version</h2></div>
+          <div class="version-rows" id="about-versions">
+            <div class="v-row"><span>ScreenForge</span><span class="mono">1.0.0</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ Modals ============ -->
+  <div class="modal hidden" id="modal-region">
+    <div class="modal-card modal-lg">
+      <div class="modal-head"><h3>Select region</h3><button class="btn-icon" data-close><svg class="ic"><use href="#i-close"/></svg></button></div>
+      <div class="region-stage" id="region-stage">
+        <img id="region-img" alt="screen preview" draggable="false" />
+        <div id="region-box"></div>
+      </div>
+      <div class="modal-foot">
+        <span class="small muted-text" id="region-info">Drag to select an area</span>
+        <div class="btn-row">
+          <button class="btn-ghost" data-close>Cancel</button>
+          <button class="btn-primary" id="region-confirm">Use this region</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="modal-play">
+    <div class="modal-card modal-lg">
+      <div class="modal-head"><h3 id="play-title">Preview</h3><button class="btn-icon" data-close><svg class="ic"><use href="#i-close"/></svg></button></div>
+      <video id="play-video" controls></video>
+      <img id="play-image" class="hidden" alt="screenshot" />
+    </div>
+  </div>
+
+  <div class="modal hidden" id="modal-trim">
+    <div class="modal-card modal-lg">
+      <div class="modal-head"><h3>Trim recording</h3><button class="btn-icon" data-close><svg class="ic"><use href="#i-close"/></svg></button></div>
+      <video id="trim-video" controls></video>
+      <div class="trim-row">
+        <label class="small">Start</label>
+        <input type="range" id="trim-start" min="0" max="100" value="0" step="0.1">
+        <span class="mono small" id="trim-start-val">0:00</span>
+      </div>
+      <div class="trim-row">
+        <label class="small">End</label>
+        <input type="range" id="trim-end" min="0" max="100" value="100" step="0.1">
+        <span class="mono small" id="trim-end-val">0:00</span>
+      </div>
+      <div class="modal-foot">
+        <span class="small muted-text" id="trim-info">Keep everything between start and end.</span>
+        <div class="btn-row">
+          <button class="btn-ghost" data-close>Cancel</button>
+          <button class="btn-primary" id="trim-save">Save trimmed copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="modal-rename">
+    <div class="modal-card modal-sm">
+      <div class="modal-head"><h3>Rename</h3><button class="btn-icon" data-close><svg class="ic"><use href="#i-close"/></svg></button></div>
+      <input class="input" id="rename-input" placeholder="New name" />
+      <div class="modal-foot">
+        <span></span>
+        <div class="btn-row">
+          <button class="btn-ghost" data-close>Cancel</button>
+          <button class="btn-primary" id="rename-save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <script src="./bridge.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ScreenForge HUD</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: transparent;
+      overflow: hidden;
+      user-select: none;
+      -webkit-app-region: drag;
+    }
+    .bar {
+      display: flex; align-items: center; gap: 10px;
+      margin: 8px 10px; padding: 10px 14px;
+      background: rgba(12, 17, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 15px;
+      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5);
+      color: #e9eef8;
+      transition: opacity 0.4s ease;
+    }
+    body.idle-hidden .bar { opacity: 0; }
+    .dot {
+      width: 12px; height: 12px; border-radius: 50%; background: #ff3b4e;
+      animation: blink 1.2s ease infinite; flex: none;
+    }
+    .dot.paused { background: #f59e0b; animation: none; }
+    @keyframes blink { 50% { opacity: 0.25; } }
+    .time { font-family: "Cascadia Code", Consolas, monospace; font-size: 16px; font-weight: 700; letter-spacing: 1px; min-width: 82px; }
+    .actions { display: flex; gap: 6px; -webkit-app-region: no-drag; }
+    button {
+      width: 36px; height: 36px; display: grid; place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06); color: #e9eef8; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: rgba(124, 92, 255, 0.35); }
+    button.danger:hover { background: #ff3b4e; border-color: #ff3b4e; }
+    svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .label { font-size: 11px; color: #8b97ad; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="dot" id="dot"></div>
+    <div>
+      <div class="time" id="time">00:00:00</div>
+      <div class="label" id="status">Recording</div>
+    </div>
+    <div class="actions">
+      <button id="btn-pause" title="Pause / Resume">
+        <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button id="btn-shot" title="Screenshot">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+      </button>
+      <button id="btn-mic" title="Mute mic">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button id="btn-stop" class="danger" title="Stop & save">
+        <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Renderer-side utility window: talk to main through the mini preload bridge.
+    const mini = window.mini;
+    function send(action) { mini.invoke('hud:action', { action }); }
+
+    document.getElementById('btn-pause').addEventListener('click', () => send('pause'));
+    document.getElementById('btn-shot').addEventListener('click', () => send('screenshot'));
+    document.getElementById('btn-mic').addEventListener('click', () => send('micmute'));
+    document.getElementById('btn-stop').addEventListener('click', () => send('stop'));
+
+    mini.on('hud-state', (s) => {
+      const dot = document.getElementById('dot');
+      const status = document.getElementById('status');
+      dot.classList.toggle('paused', !!s.paused);
+      status.textContent = s.paused ? 'Paused' : 'Recording';
+      const t = Math.floor((s.elapsed || 0) / 1000);
+      const p = (n) => String(n).padStart(2, '0');
+      document.getElementById('time').textContent =
+        `${p(Math.floor(t / 3600))}:${p(Math.floor((t % 3600) / 60))}:${p(t % 60)}`;
+    });
+
+    // Auto-fade after 6 seconds of no mouse movement (keeps the capture clean).
+    let fadeTimer = null;
+    function wake() {
+      document.body.classList.remove('idle-hidden');
+      clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(() => document.body.classList.add('idle-hidden'), 6000);
+    }
+    window.addEventListener('mousemove', wake);
+    wake();
+  </script>
+</body>
+</html>
