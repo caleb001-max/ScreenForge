@@ -32,11 +32,12 @@ public class MainActivity extends Activity {
     private static final int REQ_PERMISSIONS = 1002;
 
     private Spinner spResolution, spFps, spAudio, spCountdown;
-    private Button btnRecord, btnOpen;
+    private Button btnRecord, btnOpen, btnPause;
     private TextView tvStatus;
 
     private SharedPreferences prefs;
     private boolean isRecording = false;
+    private boolean isPaused = false;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -45,10 +46,15 @@ public class MainActivity extends Activity {
             String state = intent.getStringExtra("state");
             String message = intent.getStringExtra("message");
             if (message != null) tvStatus.setText(message);
-            if ("recording".equals(state) || "paused".equals(state)) {
+            if ("recording".equals(state)) {
                 isRecording = true;
+                isPaused = false;
+            } else if ("paused".equals(state)) {
+                isRecording = true;
+                isPaused = true;
             } else if ("stopped".equals(state)) {
                 isRecording = false;
+                isPaused = false;
                 if (message == null) tvStatus.setText("Ready");
             }
             updateButton();
@@ -67,6 +73,7 @@ public class MainActivity extends Activity {
         spCountdown = findViewById(R.id.sp_countdown);
         btnRecord = findViewById(R.id.btn_record);
         btnOpen = findViewById(R.id.btn_open);
+        btnPause = findViewById(R.id.btn_pause);
         tvStatus = findViewById(R.id.tv_status);
 
         setupSpinner(spResolution, R.array.resolutions);
@@ -99,6 +106,13 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 openRecordings();
+            }
+        });
+
+        btnPause.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sendAction(RecordService.ACTION_PAUSE);
             }
         });
     }
@@ -134,6 +148,8 @@ public class MainActivity extends Activity {
 
     private void updateButton() {
         btnRecord.setText(isRecording ? "Stop recording" : "Start recording");
+        btnPause.setVisibility(isRecording ? View.VISIBLE : View.GONE);
+        btnPause.setText(isPaused ? "Resume" : "Pause");
     }
 
     private void savePrefs() {
@@ -146,21 +162,29 @@ public class MainActivity extends Activity {
     }
 
     private void ensurePermissionsThenCapture() {
+        java.util.ArrayList<String> needed = new java.util.ArrayList<>();
         if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT <= 28) {
             if (checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE")
                     != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(
-                        new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, REQ_PERMISSIONS);
-                return;
+                needed.add("android.permission.WRITE_EXTERNAL_STORAGE");
             }
         }
         if (Build.VERSION.SDK_INT >= 33) {
             if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                     != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(
-                        new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_PERMISSIONS);
-                return;
+                needed.add("android.permission.POST_NOTIFICATIONS");
             }
+        }
+        // Microphone needs the RECORD_AUDIO runtime permission (Android 6+).
+        if (spAudio.getSelectedItemPosition() == 0 && Build.VERSION.SDK_INT >= 23) {
+            if (checkSelfPermission("android.permission.RECORD_AUDIO")
+                    != PackageManager.PERMISSION_GRANTED) {
+                needed.add("android.permission.RECORD_AUDIO");
+            }
+        }
+        if (!needed.isEmpty()) {
+            requestPermissions(needed.toArray(new String[0]), REQ_PERMISSIONS);
+            return;
         }
         startCapture();
     }

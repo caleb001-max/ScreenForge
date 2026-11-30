@@ -266,20 +266,22 @@ function createTray() {
 // ---------------------------------------------------------------------------
 // Display capture: the renderer picks a source; we serve it to getDisplayMedia.
 // ---------------------------------------------------------------------------
-session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
-  try {
-    const sources = await desktopCapturer.getSources({
-      types: ['screen', 'window'],
-      thumbnailSize: { width: 360, height: 220 },
-    });
-    const src = sources.find((s) => s.id === chosenSourceId)
-      || sources.find((s) => s.id.startsWith('screen:'))
-      || sources[0];
-    if (src) callback({ video: src, audio: 'loopback' }); // loopback = system audio on Windows
-    else callback({});
-  } catch {
-    callback({});
-  }
+app.whenReady().then(() => {
+  session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
+    try {
+      const sources = await desktopCapturer.getSources({
+        types: ['screen', 'window'],
+        thumbnailSize: { width: 360, height: 220 },
+      });
+      const src = sources.find((s) => s.id === chosenSourceId)
+        || sources.find((s) => s.id.startsWith('screen:'))
+        || sources[0];
+      if (src) callback({ video: src, audio: 'loopback' }); // loopback = system audio on Windows
+      else callback({});
+    } catch {
+      callback({});
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -8,10 +8,12 @@ import android.app.Service;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.MediaRecorder;
+import android.media.MediaScannerConnection;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -33,7 +35,7 @@ import java.util.Locale;
 /**
  * ScreenForge Mobile — foreground recording service.
  * Hardware H.264/AAC via MediaRecorder: near-zero CPU, smooth on low-end devices.
- * Runs fully in the background; control it from the notification or the app.
+ * Falls back to silent recording if the microphone is unavailable.
  */
 public class RecordService extends Service {
 
@@ -68,10 +70,12 @@ public class RecordService extends Service {
     private boolean paused = false;
     private boolean stopping = false;
 
+    private int pendingResultCode;
+    private Intent pendingResultData;
+
     private final MediaProjection.Callback projectionCallback = new MediaProjection.Callback() {
         @Override
         public void onStop() {
-            // User revoked screen sharing from quick settings.
             stopRecording();
         }
     };
@@ -91,9 +95,6 @@ public class RecordService extends Service {
         }
     };
 
-    private int pendingResultCode;
-    private Intent pendingResultData;
-
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -112,7 +113,12 @@ public class RecordService extends Service {
             return START_NOT_STICKY;
         }
         if (ACTION_START.equals(action)) {
-            if (active) return START_NOT_STICKY;
+            // startForegroundService() was used, so we MUST reach startForeground()
+            // on every path (or the OS kills us after 5 seconds).
+            if (active) {
+                startForegroundCompat("Recording in progress");
+                return START_NOT_STICKY;
+            }
 
             pendingResultCode = intent.getIntExtra(EXTRA_RESULT_CODE, -1);
             pendingResultData = intent.getParcelableExtra(EXTRA_RESULT_DATA);
@@ -128,7 +134,6 @@ public class RecordService extends Service {
             fpsValue = fpsIndex == 0 ? 24 : fpsIndex == 1 ? 30 : 60;
             bitrate = clampBitrate((long) width * height * fpsValue * 13 / 100);
 
-            // Must call startForeground quickly after startForegroundService().
             startForegroundCompat("Preparing recording…");
 
             long countdownSec = countdownIndex == 0 ? 0 : countdownIndex == 1 ? 3 : 5;
@@ -151,6 +156,12 @@ public class RecordService extends Service {
     }
 
     // ------------------------------------------------------------------
+    private boolean hasMicPermission() {
+        return Build.VERSION.SDK_INT < 23
+                || checkSelfPermission("android.permission.RECORD_AUDIO")
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
     private void startProjection() {
         if (stopping) return;
         try {
@@ -158,112 +169,126 @@ public class RecordService extends Service {
                     (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
             projection = mpm.getMediaProjection(pendingResultCode, pendingResultData);
             if (projection == null) {
-                failAndStop("Could not obtain screen capture");
+                failAndStop("Could not obtain screen capture permission");
                 return;
             }
             projection.registerCallback(projectionCallback, handler);
 
-            String name = "ScreenForge "
-                    + new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.US).format(new Date()) + ".mp4";
-
-            recorder = new MediaRecorder();
-            if (audioMode == 0) {
-                recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            if (!startSegment()) {
+                failAndStop("Start failed: " + (segErrorMsg != null ? segErrorMsg : "unknown error"));
+                return;
             }
-            recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
-            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-            recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
-            if (audioMode == 0) {
-                recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-                recorder.setAudioSamplingRate(44100);
-                recorder.setAudioEncodingBitRate(128000);
-            }
-            recorder.setVideoSize(width, height);
-            recorder.setVideoFrameRate(fpsValue);
-            recorder.setVideoEncodingBitRate(bitrate);
-
-            if (Build.VERSION.SDK_INT >= 29) {
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.Video.Media.DISPLAY_NAME, name);
-                values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
-                values.put(MediaStore.Video.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_MOVIES + "/ScreenForge");
-                values.put(MediaStore.Video.Media.IS_PENDING, 1);
-                outputUri = getContentResolver()
-                        .insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
-                outputPfd = getContentResolver().openFileDescriptor(outputUri, "w");
-                recorder.setOutputFile(outputPfd.getFileDescriptor());
-            } else {
-                File dir = new File(
-                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
-                        "ScreenForge");
-                dir.mkdirs();
-                outputFile = new File(dir, name);
-                recorder.setOutputFile(outputFile.getAbsolutePath());
-            }
-
-            recorder.prepare();
-            virtualDisplay = projection.createVirtualDisplay(
-                    "ScreenForge",
-                    width, height,
-                    getResources().getDisplayMetrics().densityDpi,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    recorder.getSurface(),
-                    null,
-                    handler);
-            recorder.start();
 
             active = true;
             paused = false;
             pausedAccum = 0;
             startedAt = SystemClock.elapsedRealtime();
             handler.post(ticker);
-            broadcast("recording", "Recording · " + width + "×" + height + " @ " + fpsValue + "fps");
+
+            if (segWantAudio && !segAudioOn) {
+                updateNotificationText("Recording without audio");
+                broadcast("recording", "Recording without audio — microphone unavailable");
+            } else {
+                broadcast("recording", "Recording · " + width + "×" + height + " @ " + fpsValue + "fps");
+            }
         } catch (Exception e) {
             failAndStop("Start failed: " + e.getMessage());
         }
     }
 
-    private void togglePause() {
-        if (!active || recorder == null || Build.VERSION.SDK_INT < 24) return;
+    private boolean segWantAudio = false;
+    private boolean segAudioOn = false;
+    private String segErrorMsg = null;
+    private boolean savedAny = false;
+
+    /**
+     * Prepares the output target, recorder and virtual display, then starts
+     * recording one segment (clip). Every pause/resume cycle runs a fresh
+     * segment: MediaRecorder.pause() is unreliable for surface-fed screen
+     * capture and can leave stop() unable to finalize the file, which would
+     * lose the whole recording. Cutting segments instead guarantees every
+     * clip is saved and playable.
+     */
+    private boolean startSegment() {
+        segWantAudio = (audioMode == 0) && hasMicPermission();
+        segAudioOn = false;
+        segErrorMsg = null;
         try {
-            if (paused) {
-                recorder.resume();
-                pausedAccum += SystemClock.elapsedRealtime() - pausedAt;
-                paused = false;
-                broadcast("recording", "Recording resumed");
-            } else {
-                recorder.pause();
-                pausedAt = SystemClock.elapsedRealtime();
-                paused = true;
-                broadcast("paused", "Paused");
+            prepareOutputTarget();
+        } catch (Exception e) {
+            segErrorMsg = e.getMessage();
+            return false;
+        }
+        for (int attempt = 0; attempt < 2; attempt++) {
+            boolean useAudio = segWantAudio && attempt == 0;
+            try {
+                createRecorder(useAudio);
+                recorder.prepare();
+                virtualDisplay = projection.createVirtualDisplay(
+                        "ScreenForge",
+                        width, height,
+                        getResources().getDisplayMetrics().densityDpi,
+                        DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                        recorder.getSurface(),
+                        null,
+                        handler);
+                recorder.start();
+                segAudioOn = useAudio;
+                return true;
+            } catch (Exception e) {
+                segErrorMsg = e.getMessage();
+                cleanupRecorderAndDisplay();
             }
-            updateNotification();
-        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private void prepareOutputTarget() throws Exception {
+        String name = "ScreenForge "
+                + new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.US).format(new Date()) + ".mp4";
+        if (Build.VERSION.SDK_INT >= 29) {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+            values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+            values.put(MediaStore.Video.Media.RELATIVE_PATH,
+                    Environment.DIRECTORY_MOVIES + "/ScreenForge");
+            values.put(MediaStore.Video.Media.IS_PENDING, 1);
+            outputUri = getContentResolver()
+                    .insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+            outputPfd = getContentResolver().openFileDescriptor(outputUri, "w");
+        } else {
+            File dir = new File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
+                    "ScreenForge");
+            dir.mkdirs();
+            outputFile = new File(dir, name);
         }
     }
 
-    private void stopRecording() {
-        if (stopping) return;
-        stopping = true;
-        handler.removeCallbacks(ticker);
-        handler.removeCallbacks(countdownThenStart);
-
-        boolean saved = false;
-        if (recorder != null) {
-            try {
-                recorder.stop();
-                saved = true;
-            } catch (Exception e) {
-                saved = false;
-            }
-            try {
-                recorder.reset();
-                recorder.release();
-            } catch (Exception ignored) {
-            }
-            recorder = null;
+    private void createRecorder(boolean withAudio) throws Exception {
+        recorder = new MediaRecorder();
+        if (withAudio) {
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         }
+        recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
+        recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+        recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
+        if (withAudio) {
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setAudioSamplingRate(44100);
+            recorder.setAudioEncodingBitRate(128000);
+        }
+        recorder.setVideoSize(width, height);
+        recorder.setVideoFrameRate(fpsValue);
+        recorder.setVideoEncodingBitRate(bitrate);
+        if (Build.VERSION.SDK_INT >= 29) {
+            recorder.setOutputFile(outputPfd.getFileDescriptor());
+        } else {
+            recorder.setOutputFile(outputFile.getAbsolutePath());
+        }
+    }
+
+    private void cleanupRecorderAndDisplay() {
         if (virtualDisplay != null) {
             try {
                 virtualDisplay.release();
@@ -271,20 +296,70 @@ public class RecordService extends Service {
             }
             virtualDisplay = null;
         }
-        if (projection != null) {
+        if (recorder != null) {
             try {
-                projection.unregisterCallback(projectionCallback);
-                projection.stop();
+                recorder.reset();
+                recorder.release();
             } catch (Exception ignored) {
             }
-            projection = null;
+            recorder = null;
         }
+    }
 
+    private void togglePause() {
+        if (!active) return;
+        if (paused) {
+            // Resume → begin a fresh segment (new clip file).
+            if (!startSegment()) {
+                broadcast("paused", "Could not resume: " + (segErrorMsg != null ? segErrorMsg : "unknown error"));
+                return;
+            }
+            paused = false;
+            pausedAccum += SystemClock.elapsedRealtime() - pausedAt;
+            handler.post(ticker);
+            broadcast("recording", "Recording resumed");
+            updateNotification();
+        } else {
+            // Pause → finalize and save the current segment. This is the only
+            // reliable pause for MediaProjection capture (see startSegment).
+            handler.removeCallbacks(ticker);
+            finishSegment();
+            paused = true;
+            pausedAt = SystemClock.elapsedRealtime();
+            broadcast("paused", "Paused — resume continues in a new clip");
+            updateNotification();
+        }
+    }
+
+    private void stopRecording() {
+        stopRecording(null);
+    }
+
+    /** Stops the current recorder and finalizes the clip. True if the clip was saved. */
+    private boolean finishSegment() {
+        boolean saved = false;
+        if (recorder != null) {
+            try {
+                recorder.stop();
+                saved = true;
+            } catch (Exception e) {
+                // Timing-sensitive on some devices: give the encoder a beat
+                // and try once more before giving up.
+                try { Thread.sleep(800); } catch (InterruptedException ignored) {}
+                try {
+                    recorder.stop();
+                    saved = true;
+                } catch (Exception e2) {
+                    saved = false;
+                }
+            }
+        }
+        cleanupRecorderAndDisplay();
         if (Build.VERSION.SDK_INT >= 29 && outputUri != null) {
             try {
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.Video.Media.IS_PENDING, saved ? 0 : 1);
                 if (saved) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Video.Media.IS_PENDING, 0);
                     getContentResolver().update(outputUri, values, null, null);
                 } else {
                     getContentResolver().delete(outputUri, null, null);
@@ -297,21 +372,55 @@ public class RecordService extends Service {
             }
             outputPfd = null;
             outputUri = null;
-        } else if (outputFile != null && !saved) {
-            outputFile.delete();
-            outputFile = null;
+        } else if (outputFile != null) {
+            if (saved) {
+                MediaScannerConnection.scanFile(RecordService.this,
+                        new String[]{outputFile.getAbsolutePath()},
+                        new String[]{"video/mp4"}, null);
+            } else {
+                outputFile.delete();
+            }
+        }
+        outputFile = null;
+        if (saved) savedAny = true;
+        return saved;
+    }
+
+    private void stopRecording(String errorMessage) {
+        if (stopping) return;
+        stopping = true;
+        handler.removeCallbacks(ticker);
+        handler.removeCallbacks(countdownThenStart);
+
+        // Finalize the live segment, if any. When paused, the last segment
+        // was already saved at pause time.
+        if (!paused) {
+            finishSegment();
+        }
+
+        if (projection != null) {
+            try {
+                projection.unregisterCallback(projectionCallback);
+                projection.stop();
+            } catch (Exception ignored) {
+            }
+            projection = null;
         }
 
         active = false;
-        broadcast("stopped", saved ? "Saved to Movies/ScreenForge" : "Nothing recorded");
+        paused = false;
+        if (savedAny) {
+            broadcast("stopped", "Saved to Movies/ScreenForge");
+        } else {
+            broadcast("stopped", errorMessage != null ? errorMessage : "Nothing recorded");
+        }
 
         stopForeground(true);
         stopSelf();
     }
 
     private void failAndStop(String message) {
-        broadcast("stopped", message);
-        stopRecording();
+        stopRecording(message);
     }
 
     // ------------------------------------------------------------------
@@ -383,7 +492,6 @@ public class RecordService extends Service {
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false);
 
-        // Pause / Resume (API 24+)
         if (Build.VERSION.SDK_INT >= 24 && active) {
             Intent pauseIntent = new Intent(this, RecordService.class).setAction(ACTION_PAUSE);
             PendingIntent pausePending = PendingIntent.getService(
@@ -391,7 +499,6 @@ public class RecordService extends Service {
             builder.addAction(new Notification.Action.Builder(
                     0, paused ? "Resume" : "Pause", pausePending).build());
         }
-        // Stop — the one-tap way to end and save
         Intent stopIntent = new Intent(this, RecordService.class).setAction(ACTION_STOP);
         PendingIntent stopPending = PendingIntent.getService(
                 this, 3, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
