@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:gravity="center_horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ScreenForge"
+            android:textColor="@color/text"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:layout_marginTop="12dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Lightweight screen recorder · free forever"
+            android:textColor="@color/muted"
+            android:textSize="13sp"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:id="@+id/tv_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ready"
+            android:textColor="@color/accent"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:layout_marginTop="22dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Resolution"
+            android:textColor="@color/muted"
+            android:textSize="12sp"
+            android:layout_marginTop="22dp" />
+
+        <Spinner
+            android:id="@+id/sp_resolution"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@color/panel"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Frame rate"
+            android:textColor="@color/muted"
+            android:textSize="12sp"
+            android:layout_marginTop="14dp" />
+
+        <Spinner
+            android:id="@+id/sp_fps"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@color/panel"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Audio"
+            android:textColor="@color/muted"
+            android:textSize="12sp"
+            android:layout_marginTop="14dp" />
+
+        <Spinner
+            android:id="@+id/sp_audio"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@color/panel"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Countdown"
+            android:textColor="@color/muted"
+            android:textSize="12sp"
+            android:layout_marginTop="14dp" />
+
+        <Spinner
+            android:id="@+id/sp_countdown"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@color/panel"
+            android:layout_marginTop="4dp" />
+
+        <Button
+            android:id="@+id/btn_record"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:layout_marginTop="28dp"
+            android:backgroundTint="@color/red"
+            android:text="Start recording"
+            android:textColor="#FFFFFF"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_open"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/panel"
+            android:text="Open recordings"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Recording runs in the background — control it from the notification bar. Files are saved to Movies/ScreenForge."
+            android:textColor="@color/muted"
+            android:textSize="11sp"
+            android:layout_marginTop="18dp"
+            android:lineSpacingExtra="3dp" />
+
+    </LinearLayout>
+</ScrollView>

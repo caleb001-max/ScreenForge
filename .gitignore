@@ -2,3 +2,8 @@ node_modules/
 dist/
 .cache/
 *.log
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/screenforge.keystore

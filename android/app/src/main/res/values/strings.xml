@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScreenForge</string>
+
+    <string-array name="resolutions">
+        <item>480p — lightest</item>
+        <item>720p — recommended</item>
+        <item>1080p — full HD</item>
+        <item>Native screen size</item>
+    </string-array>
+
+    <string-array name="fps_options">
+        <item>24 fps</item>
+        <item>30 fps</item>
+        <item>60 fps</item>
+    </string-array>
+
+    <string-array name="audio_options">
+        <item>Microphone</item>
+        <item>No audio</item>
+    </string-array>
+
+    <string-array name="countdown_options">
+        <item>Off</item>
+        <item>3 seconds</item>
+        <item>5 seconds</item>
+    </string-array>
+</resources>

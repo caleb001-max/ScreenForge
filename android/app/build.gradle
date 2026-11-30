@@ -1,0 +1,43 @@
+// ScreenForge Mobile — app module.
+// Zero third-party dependencies: pure android.* framework = smallest possible APK.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.screenforge.mobile'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.screenforge.mobile"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("../screenforge.keystore")
+            storePassword "screenforge"
+            keyAlias "screenforge"
+            keyPassword "screenforge"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}
